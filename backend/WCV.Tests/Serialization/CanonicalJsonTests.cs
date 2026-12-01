@@ -18,17 +18,17 @@ public class CanonicalJsonTests
         "\"validFrom\":\"2026-08-09T14:32:10Z\"," +
         "\"validUntil\":\"2027-08-09T14:32:10Z\"}";
 
-    private static UnsignedCredential Sample(string pNombre = "Juan", string pApellido = "Pérez") => new()
+    private static UnsignedCredential Sample(string nombre = "Juan", string apellido = "Pérez") => new()
     {
         CredentialStatus = CredentialStatus.Active,
         CredentialSubject = new CredentialSubject
         {
-            Apellido = pApellido,
+            Apellido = apellido,
             Categoria = Categorias.Adulto,
             Dni = "30123456",
             Foto = "https://cdn.futbol.com.ar/socios/8f14e45f.jpg",
             Id = "did:example:3fa85f64-5717-4562-b3fc-2c963f66afa6",
-            Nombre = pNombre,
+            Nombre = nombre,
             NumeroSocio = "000123"
         },
         Id = "https://credenciales.futbol.com.ar/8f14e45f-ceea-467e-9de1-93f5a5f4bfae",
@@ -43,14 +43,12 @@ public class CanonicalJsonTests
     {
         var json = CanonicalJson.Serialize(Sample());
 
-        // Quitar en proyecto de mas escala, la impresión en consola
-        // puede costar tiempo de computo
         Assert.False(json.Contains("\\u"),
         "Regla 5: los caracteres no ASCII deben ir en UTF-8 literal. ¿Falta el Encoder en CanonicalJson?");
         Assert.False(json.Contains('\n') || json.Contains(' '),
             "Regla 1: el JSON canónico debe ser compacto, sin espacios ni saltos de línea.");
 
-        Assert.Equal(specExample, CanonicalJson.Serialize(Sample()));
+        Assert.Equal(specExample, json);
     }
 
     [Fact]
@@ -78,20 +76,17 @@ public class CanonicalJsonTests
         // CanonicalJson serializa sin tener en cuenta Proof
         var json = CanonicalJson.Serialize(signed);
 
-        // Quitar en proyecto de mas escala, la impresión en consola
-        // puede costar tiempo de computo
+
         Assert.False(json.Contains("\"proof\""),
                 "proof no debe entrar en el JSON que se firma. ¿El parámetro de Serialize dejó de ser UnsignedCredential?");
 
         Assert.Equal(specExample, json);
-        // No es necesario pero explicita el AssertEqual
-        Assert.DoesNotContain("\"proof\"", json);
     }
 
     [Fact]
     public void Serialize_EscapesCharactersOutsideBasicPlane_KnownLimitation()
     {
-        var json = CanonicalJson.Serialize(Sample(pNombre: "Ana \U0001F600", pApellido: "Muñoz"));
+        var json = CanonicalJson.Serialize(Sample(nombre: "Ana \U0001F600", apellido: "Muñoz"));
 
         Assert.Contains("\\u", json);
     }
@@ -99,7 +94,7 @@ public class CanonicalJsonTests
     [Fact]
     public void Serialize_DoesNotEscapeNonAsciiCharacters()
     {
-        var json = CanonicalJson.Serialize(Sample(pNombre: "Agustín", pApellido: "Muñoz"));
+        var json = CanonicalJson.Serialize(Sample(nombre: "Agustín", apellido: "Muñoz"));
 
         Assert.DoesNotContain("\\u", json);
     }
