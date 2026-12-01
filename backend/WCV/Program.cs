@@ -1,5 +1,6 @@
 using System.Text;
 using WCV.Issuer;
+using WCV.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,7 +24,17 @@ builder.Services
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<ICredentialIssuer, HmacCredentialIssuer>();
 
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Falta ConnectionStrings:Default.");
+builder.Services.AddSingleton(new DbSettings(connectionString));
+
+
 var app = builder.Build();
+
+// El esquema se crea con la configuración ya resuelta (incluidos los
+// reemplazos que hacen los tests de integración sobre DbSettings).
+Schema.Ensure(app.Services.GetRequiredService<DbSettings>().ConnectionString);
+
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

@@ -480,3 +480,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# SQLite: la base contiene datos personales (DNI, nombres) — nunca al repo
+*.db
+*.db-wal
+*.db-shm
+*.db-journal

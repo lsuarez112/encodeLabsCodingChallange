@@ -10,6 +10,7 @@
 - Decisión: SQLite en archivo, sin servicio externo.
 - Razón: Portabilidad y velocidad para implementar, en producción se migra a PostgreSQL/MySQL.
 - Limitación aceptada: un único escritor a la vez; no afecta porque las altas ya se serializan por el contador (decisión 4).
+- Costo: sin migraciones
 
 ## 3. Estructura del proyecto
 - Decisión: un solo proyecto con carpetas por responsabilidad.
@@ -61,6 +62,9 @@
 ## 12. Estado de credencial
 - Decisión: Issue recibe el sujeto y el estado, con Active por defecto. El campo validUntil se carga con AddYears(1), para que en un 29 de febrero de 28 de febrero.
 
+## 13. Concurrencia del alta
+- Decisión: toma el candado de escritura al iniciar la transacción. Las altas concurrentes esperan en lugar de leer el mismo número.
+- Costo: el candado se sostiene mientras se firma. Hoy son microsegundos; si el Issuer fuera remoto, sería la duración de una llamada de red.
 
 ## Pendientes
 - Serialización canónica (encoder Unicode, orden de claves, fechas).
