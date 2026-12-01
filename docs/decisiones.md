@@ -53,6 +53,15 @@
 - Costo: la firma sigue siendo reproducible porque el escape es determinista; un verificador en otro lenguaje tendría que replicarlo.
 - Cubierto por: test Serialize_EscapesCharactersOutsideBasicPlane_KnownLimitation.
 
+## 11. Mecanismo de herencia entre UnsignedCredential y VerifiableCredential
+- Decisión: se definen los modelos como VerifiableCredential herencia de UnsignedCredential.
+- Contexto: es el conjunto de campos con el agregado del proof.
+- Costo: cuando se instancie VerifiableCredential hay que construir el objeto a partir de UnsignedCredential con el proof escribiendo todos los campos.
+
+## 12. Estado de credencial
+- Decisión: Issue recibe el sujeto y el estado, con Active por defecto. El campo validUntil se carga con AddYears(1), para que en un 29 de febrero de 28 de febrero.
+
+
 ## Pendientes
 - Serialización canónica (encoder Unicode, orden de claves, fechas).
 - Cálculo de validUntil.
