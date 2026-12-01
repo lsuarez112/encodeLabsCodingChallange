@@ -20,6 +20,9 @@ builder.Services
         "Configuración del Issuer inválida: faltan valores o la clave tiene menos de 32 bytes.")
     .ValidateOnStart();
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<ICredentialIssuer, HmacCredentialIssuer>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
