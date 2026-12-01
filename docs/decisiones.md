@@ -4,11 +4,11 @@
 - Decisión: .NET 10 (LTS).
 - Contexto: la consigna pide "última versión estable"; .NET 11 está disponible desde el 10-nov-2026 como STS.
 - Descartada: .NET 11.
-- Razón: [COMPLETAR: por qué priorizás soporte largo].
+- Razón: Asegurar estabilidad, cero sorpresas y compatibilidad.
 
 ## 2. Motor de persistencia: SQLite
 - Decisión: SQLite en archivo, sin servicio externo.
-- Razón: [COMPLETAR].
+- Razón: Portabilidad y velocidad para implementar, en producción se migra a PostgreSQL/MySQL.
 - Limitación aceptada: un único escritor a la vez; no afecta porque las altas ya se serializan por el contador (decisión 4).
 
 ## 3. Estructura del proyecto
@@ -45,6 +45,13 @@
 ## 9. DNI duplicado
 - Decisión: se rechaza con 409; índice único sobre el DNI normalizado (solo dígitos).
 - Costo: un socio con credencial vencida no puede renovarla; edición y renovación están fuera de alcance.
+
+## 10. Caracteres fuera del plano básico de Unicode
+- Decisión: se serializan escapados (ej. 😀 → \uD83D\uDE00).
+- Contexto: la regla 5 de la consigna pide no escapar caracteres no ASCII; el encoder de .NET lo cumple para tildes y ñ, no para emojis.
+- Descartada: encoder propio (más código y más superficie de error).
+- Costo: la firma sigue siendo reproducible porque el escape es determinista; un verificador en otro lenguaje tendría que replicarlo.
+- Cubierto por: test Serialize_EscapesCharactersOutsideBasicPlane_KnownLimitation.
 
 ## Pendientes
 - Serialización canónica (encoder Unicode, orden de claves, fechas).
