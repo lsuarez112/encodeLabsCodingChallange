@@ -1,0 +1,1 @@
+Aca se puede armar un diagrame de flujo de como funciona el sistema

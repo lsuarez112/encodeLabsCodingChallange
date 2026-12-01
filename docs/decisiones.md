@@ -1,0 +1,53 @@
+# Decisiones de diseño
+
+## 1. Versión de .NET
+- Decisión: .NET 10 (LTS).
+- Contexto: la consigna pide "última versión estable"; .NET 11 está disponible desde el 10-nov-2026 como STS.
+- Descartada: .NET 11.
+- Razón: [COMPLETAR: por qué priorizás soporte largo].
+
+## 2. Motor de persistencia: SQLite
+- Decisión: SQLite en archivo, sin servicio externo.
+- Razón: [COMPLETAR].
+- Limitación aceptada: un único escritor a la vez; no afecta porque las altas ya se serializan por el contador (decisión 4).
+
+## 3. Estructura del proyecto
+- Decisión: un solo proyecto con carpetas por responsabilidad.
+- Regla: el Issuer es una interfaz que no conoce la persistencia; el controller solo habla con esa interfaz.
+- Costo: los límites se sostienen por disciplina, no por el compilador.
+
+## 4. Alta atómica y numeroSocio
+- Decisión: una transacción abarca incrementar el contador, firmar e insertar. Si algo falla, rollback: no se persiste nada y no hay huecos.
+- Descartada: secuencia/autoincremento, que admite huecos al fallar la firma.
+- Costo: las altas se serializan (espera hasta el cierre de la operación).
+
+## 5. Formato de numeroSocio
+- Decisión: string de 6 dígitos con ceros a la izquierda (ej. "000123"), según el ejemplo de la consigna.
+- Se aplica al campo del credentialSubject, que entra en la firma. En la base, el contador es entero.
+- Límite: 999999; superarlo es un error.
+
+## 6. Codificación de proofValue
+- Decisión: base64.
+- Hallazgo: la regla escrita dice base64, pero el ejemplo (64 caracteres) es hex de 32 bytes.
+- Razón: se sigue el texto normativo y no el ejemplo.
+- Costo: la salida no se parece visualmente al ejemplo.
+
+## 7. Persistencia de la VC
+- Decisión: híbrida. JSON íntegro tal como se firmó, más columnas extraídas (numeroSocio y dni únicos, categoría, validUntil, estado).
+- El JSON es la fuente de verdad y nunca se reconstruye desde las columnas.
+- Costo: dos copias del dato.
+- Límite: credentialStatus está firmado pero es mutable; cambiarlo invalidaría la firma. La revocación está fuera de alcance.
+
+## 8. Foto
+- Decisión: se guarda la URL tal como la ingresa el administrador (absoluta, http o https). El servidor no la descarga.
+- Mejora futura: carga de archivo.
+
+## 9. DNI duplicado
+- Decisión: se rechaza con 409; índice único sobre el DNI normalizado (solo dígitos).
+- Costo: un socio con credencial vencida no puede renovarla; edición y renovación están fuera de alcance.
+
+## Pendientes
+- Serialización canónica (encoder Unicode, orden de claves, fechas).
+- Cálculo de validUntil.
+- Clave HMAC por variable de entorno.
+- Mapeo de estado 0/1/2 en el listado.
