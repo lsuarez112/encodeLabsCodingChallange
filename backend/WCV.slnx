@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WCV.Tests/WCV.Tests.csproj" />
+  <Project Path="WCV/WCV.csproj" />
+</Solution>
