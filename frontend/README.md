@@ -1,75 +1,39 @@
-# React + TypeScript + Vite
+# WCV: Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interfaz de administración del tenant: alta de credenciales de socios (UC01) y listado (UC02).
 
-Currently, two official plugins are available:
+React 19 + TypeScript + Vite, con Tailwind CSS v4 y componentes de shadcn/ui (Base UI).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Ejecutar
 
-## React Compiler
+Requiere el backend corriendo (ver el [README principal](../README.md)).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+La app queda en `http://localhost:5173`. El puerto es fijo (`strictPort`) porque es el origen
+que el backend permite por CORS.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Configuración
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Variable | Default (`.env.development`) | Uso |
+|---|---|---|
+| `VITE_API_URL` | `http://localhost:5064` | URL base de la API |
 
+## Estructura
+
+```text
+src/api/          tipos del contrato de la API y cliente HTTP (manejo de 400 / 409 / 500)
+src/components/   pantallas: listado, alta y resultado
+src/components/ui componentes de shadcn/ui
+src/lib/          formato de fechas y etiquetas de estado
 ```
+
+## Decisiones
+
+- **Las reglas de validación viven en el backend.** El formulario muestra los errores que devuelve
+  la API para cada campo, para no tener dos copias de las mismas reglas.
+- **El DNI se normaliza antes de enviarlo**: se quitan puntos y espacios, porque la API solo acepta dígitos.
+- **La navegación es un estado en `App.tsx`**, sin router: son tres vistas y no hay URLs que compartir.
