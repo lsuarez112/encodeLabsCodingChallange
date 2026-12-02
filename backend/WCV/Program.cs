@@ -2,6 +2,9 @@ using System.Text;
 using Microsoft.Data.Sqlite;
 using WCV.Issuer;
 using WCV.Persistence;
+using WCV.Tenant;
+
+const string FrontendCorsPolicy = "Frontend";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,13 +41,26 @@ if (!Path.IsPathRooted(csb.DataSource))
 
 builder.Services.AddSingleton(new DbSettings(csb.ToString()));
 
+builder.Services.AddScoped<AltaService>();
+builder.Services.AddScoped<ListadoService>();
+
+// Errores no manejados → 500 con ProblemDetails, sin detalles internos.
+builder.Services.AddProblemDetails();
+
+// Orígenes permitidos para la UI (Cors:AllowedOrigins, separados por coma).
+var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? "")
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+builder.Services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().WithMethods("GET", "POST")));
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 var dbSettings = app.Services.GetRequiredService<DbSettings>();
 Schema.Ensure(dbSettings.ConnectionString);
 app.Logger.LogInformation("Base de datos: {DataSource}",
     new SqliteConnectionStringBuilder(dbSettings.ConnectionString).DataSource);
-
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -53,6 +69,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors(FrontendCorsPolicy);
 
 app.UseAuthorization();
 
