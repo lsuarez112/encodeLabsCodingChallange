@@ -78,11 +78,11 @@
 - Decisión: Dapper + Microsoft.Data.Sqlite en lugar de EF Core. El SQL y la transacción quedan explícitos. 
 - Costo: sin migraciones.
 
+## 15. Validación en la frontera
+- Decisión: Validación en la frontera con DataAnnotations. Se rechazan formatos no canónicos (DNI solo dígitos) en lugar de normalizarlos. Nombres: solo letras Unicode. Cierra la decisión 10 (emojis). 201 sin Location: no hay GET por id. Errores no previstos → 500 ProblemDetails sin detalles internos (verificado por test). CORS por configuración (Cors__AllowedOrigins).
 
+## 16. FrontEnd
+- Decisión: UI en React + shadcn + KokonutUI, por experiencia previa y priorizar la entrega en tiempo.
 
 ## Pendientes
-- Serialización canónica (encoder Unicode, orden de claves, fechas).
-- Cálculo de validUntil.
-- Clave HMAC por variable de entorno.
 - Mapeo de estado 0/1/2 en el listado.
-- 
