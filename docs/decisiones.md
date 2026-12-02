@@ -12,8 +12,6 @@
 - Limitación aceptada: un único escritor a la vez; no afecta porque las altas ya se serializan por el contador (decisión 4).
 - Costo: sin migraciones
 
-
-
 ## 3. Estructura del proyecto
 - Decisión: un solo proyecto con carpetas por responsabilidad.
 - Regla: el Issuer es una interfaz que no conoce la persistencia; el controller solo habla con esa interfaz.
@@ -46,7 +44,15 @@
 - Mejora futura: carga de archivo.
 
 ## 9. DNI duplicado
-- Decisión: la garantía es el UNIQUE de la base, no un SELECT previo (condición de carrera), se rechaza con 409; índice único sobre el DNI normalizado (solo dígitos).
+- Decisión: se rechaza con 409 (`DniDuplicadoException`). Dos capas:
+  1. SELECT previo dentro de la transacción, antes de firmar. Sin condición de carrera porque
+     BEGIN IMMEDIATE ya tomó el candado de escritura. Evita firmar una credencial que se descartaría.
+  2. UNIQUE sobre `dni` como defensa en profundidad. Su violación (código extendido 2067 y columna
+     `credentials.dni` en el mensaje) también se traduce a `DniDuplicadoException`. No es alcanzable
+     desde el servicio mientras rija la capa 1; se conserva por escrituras de otro origen.
+- Trade-off: identificar la columna por el texto del mensaje de SQLite es estable pero no es un
+  contrato formal. Otro UNIQUE (`numero_socio`, `id`) no se reporta como DNI duplicado (cubierto por test).
+- Privacidad: el mensaje de la excepción no incluye el DNI, porque los mensajes terminan en logs.
 - Costo: un socio con credencial vencida no puede renovarla; edición y renovación están fuera de alcance.
 
 ## 10. Caracteres fuera del plano básico de Unicode
@@ -74,11 +80,9 @@
 
 
 
-
-
-
 ## Pendientes
 - Serialización canónica (encoder Unicode, orden de claves, fechas).
 - Cálculo de validUntil.
 - Clave HMAC por variable de entorno.
 - Mapeo de estado 0/1/2 en el listado.
+- 

@@ -26,6 +26,11 @@ public class AltaService(ICredentialIssuer issuer, DbSettings db)
                 @Estado, @ValidFrom, @ValidUntil, @ProofValue, @CredencialJson);
         """;
 
+    private const string ExisteDniSql = "SELECT EXISTS(SELECT 1 FROM credentials WHERE dni = @Dni)";
+
+    // SQLITE_CONSTRAINT_UNIQUE: https://sqlite.org/rescode.html#constraint_unique
+    private const int SqliteConstraintUnique = 2067;
+
     private static readonly JsonSerializerOptions StoredJsonOptions = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
@@ -38,6 +43,14 @@ public class AltaService(ICredentialIssuer issuer, DbSettings db)
 
         // BEGIN IMMEDIATE: toma el candado de escritura acá (decisión 13)
         using var transaction = connection.BeginTransaction();
+
+        // Seguro sin condición de carrera: BEGIN IMMEDIATE ya tiene el candado de escritura.
+        // Evita firmar una credencial que el INSERT rechazaría.
+        var existe = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            ExisteDniSql,
+            new { request.Dni }, transaction, cancellationToken: ct));
+        if (existe)
+            throw new DniDuplicadoException();
 
         var numero = await connection.ExecuteScalarAsync<long>(new CommandDefinition(
             IncrementarContadorSql, transaction: transaction, cancellationToken: ct));
@@ -59,21 +72,28 @@ public class AltaService(ICredentialIssuer issuer, DbSettings db)
         // Si la firma falla, la excepción sale de acá sin pasar por Commit → rollback
         var credential = issuer.Issue(subject);
 
-        await connection.ExecuteAsync(new CommandDefinition(InsertarCredencialSql, new
+        try
         {
-            credential.Id,
-            NumeroSocio = numero,
-            subject.Dni,
-            subject.Nombre,
-            subject.Apellido,
-            subject.Categoria,
-            subject.Foto,
-            Estado = (int)credential.CredentialStatus,
-            ValidFrom = FormatearFecha(credential.ValidFrom),
-            ValidUntil = FormatearFecha(credential.ValidUntil),
-            credential.Proof.ProofValue,
-            CredencialJson = JsonSerializer.Serialize(credential, StoredJsonOptions)
-        }, transaction, cancellationToken: ct));
+            await connection.ExecuteAsync(new CommandDefinition(InsertarCredencialSql, new
+            {
+                credential.Id,
+                NumeroSocio = numero,
+                subject.Dni,
+                subject.Nombre,
+                subject.Apellido,
+                subject.Categoria,
+                subject.Foto,
+                Estado = (int)credential.CredentialStatus,
+                ValidFrom = FormatearFecha(credential.ValidFrom),
+                ValidUntil = FormatearFecha(credential.ValidUntil),
+                credential.Proof.ProofValue,
+                CredencialJson = JsonSerializer.Serialize(credential, StoredJsonOptions)
+            }, transaction, cancellationToken: ct));
+        }
+        catch (SqliteException ex) when (EsDniDuplicado(ex))
+        {
+            throw new DniDuplicadoException(ex);
+        }
 
         transaction.Commit();
         return credential;
@@ -81,4 +101,8 @@ public class AltaService(ICredentialIssuer issuer, DbSettings db)
 
     private static string FormatearFecha(DateTimeOffset value)
         => value.UtcDateTime.ToString(UtcSecondsDateTimeConverter.Format, CultureInfo.InvariantCulture);
+
+    private static bool EsDniDuplicado(SqliteException ex)
+        => ex.SqliteExtendedErrorCode == SqliteConstraintUnique
+           && ex.Message.Contains("credentials.dni", StringComparison.Ordinal);
 }

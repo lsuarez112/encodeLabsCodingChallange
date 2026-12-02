@@ -98,6 +98,49 @@ public class AltaServiceTests : IDisposable
 
     }
 
+    [Fact]
+    public async Task CrearAsync_DuplicateDni_ThrowsAndDoesNotAdvanceCounter()
+    {
+        // Arrange
+        var service = new AltaService(CreateIssuer(), new DbSettings(ConnectionString));
+
+        // Act
+        var first = await service.CrearAsync(Request(), CancellationToken.None);
+        // Catch error
+        await Assert.ThrowsAsync<DniDuplicadoException>(
+                    () => service.CrearAsync(Request(), CancellationToken.None));
+
+        // Assert
+        Assert.Equal("000001", first.CredentialSubject.NumeroSocio);
+        // Assert.Equal("000002", second.CredentialSubject.NumeroSocio);
+
+        using var connection = new SqliteConnection(ConnectionString);
+        Assert.Equal(1, connection.ExecuteScalar<long>("SELECT COUNT(*) FROM credentials"));
+        Assert.Equal(1, connection.ExecuteScalar<long>("SELECT ultimo FROM contador_socios"));
+
+    }
+
+    [Fact]
+    public async Task CrearAsync_WhenNumeroSocioCollides_DoesNotReportDuplicateDni()
+    {
+        // Arrange: una fila con numero_socio = 1 cargada a mano, con OTRO DNI.
+        // Simula un contador desfasado: el próximo número (1) ya está usado.
+        using (var setup = new SqliteConnection(ConnectionString))
+        {
+            setup.Execute("""
+            INSERT INTO credentials (id, numero_socio, dni, nombre, apellido, categoria, foto,
+                                     estado, valid_from, valid_until, proof_value, credencial_json)
+            VALUES ('preexistente', 1, '99999999', 'Ana', 'Gómez', 'adulto', 'https://x/y.jpg',
+                    0, '2026-01-01T00:00:00Z', '2027-01-01T00:00:00Z', 'x', '{}')
+            """);
+        }
+        var service = new AltaService(CreateIssuer(), new DbSettings(ConnectionString));
+
+        // Act + Assert: sale el error técnico, NO DniDuplicadoException
+        await Assert.ThrowsAsync<SqliteException>(
+            () => service.CrearAsync(Request(), CancellationToken.None));
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
