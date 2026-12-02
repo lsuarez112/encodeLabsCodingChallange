@@ -7,10 +7,12 @@
 - Razón: Asegurar estabilidad, cero sorpresas y compatibilidad.
 
 ## 2. Motor de persistencia: SQLite
-- Decisión: SQLite en archivo, sin servicio externo.
+- Decisión: SQLite en archivo, sin servicio externo. Nombre de la tabla como credentials, como la nombra la consigna. Columnas en el idioma del dominio. Ubicación de la base se ancla al content root y no a BaseDirectory (que se borra con clean). Absoluta por variable de entorno fuera de desarrollo.
 - Razón: Portabilidad y velocidad para implementar, en producción se migra a PostgreSQL/MySQL.
 - Limitación aceptada: un único escritor a la vez; no afecta porque las altas ya se serializan por el contador (decisión 4).
 - Costo: sin migraciones
+
+
 
 ## 3. Estructura del proyecto
 - Decisión: un solo proyecto con carpetas por responsabilidad.
@@ -44,7 +46,7 @@
 - Mejora futura: carga de archivo.
 
 ## 9. DNI duplicado
-- Decisión: se rechaza con 409; índice único sobre el DNI normalizado (solo dígitos).
+- Decisión: la garantía es el UNIQUE de la base, no un SELECT previo (condición de carrera), se rechaza con 409; índice único sobre el DNI normalizado (solo dígitos).
 - Costo: un socio con credencial vencida no puede renovarla; edición y renovación están fuera de alcance.
 
 ## 10. Caracteres fuera del plano básico de Unicode
@@ -63,8 +65,17 @@
 - Decisión: Issue recibe el sujeto y el estado, con Active por defecto. El campo validUntil se carga con AddYears(1), para que en un 29 de febrero de 28 de febrero.
 
 ## 13. Concurrencia del alta
-- Decisión: toma el candado de escritura al iniciar la transacción. Las altas concurrentes esperan en lugar de leer el mismo número.
+- Decisión: BeginTransaction() abre con BEGIN IMMEDIATE, toma el candado de escritura al iniciar la transacción. Las altas concurrentes esperan en lugar de leer el mismo número.
 - Costo: el candado se sostiene mientras se firma. Hoy son microsegundos; si el Issuer fuera remoto, sería la duración de una llamada de red.
+
+## 14. Acceso a datos
+- Decisión: Dapper + Microsoft.Data.Sqlite en lugar de EF Core. El SQL y la transacción quedan explícitos. 
+- Costo: sin migraciones.
+
+
+
+
+
 
 ## Pendientes
 - Serialización canónica (encoder Unicode, orden de claves, fechas).
