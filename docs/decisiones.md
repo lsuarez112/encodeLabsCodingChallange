@@ -84,5 +84,12 @@
 ## 16. FrontEnd
 - Decisión: UI en React + shadcn + KokonutUI, por experiencia previa y priorizar la entrega en tiempo.
 
+## 17. Docker
+- Decisión: no se dockeriza; se documenta la ejecución local (`dotnet run` y `npm run dev`).
+- Razón: la consigna la marca como opcional, y SQLite es embebido, así que no hay un servicio de base
+  que orquestar con docker-compose.
+- Mejora futura: Dockerfile multi-stage para la API (con un volumen para `wcv.db`) y otro para la UI
+  servida como estáticos.
+
 ## Pendientes
 - Mapeo de estado 0/1/2 en el listado.
