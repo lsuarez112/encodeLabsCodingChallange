@@ -1,10 +1,11 @@
+using System.Text;
+using System.Security.Cryptography;
+
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Time.Testing;
+
 using WCV.Issuer;
 using WCV.Models;
-
-using System.Security.Cryptography;
-using System.Text;
 using WCV.Serialization;
 
 namespace WCV.Tests.Issuer;

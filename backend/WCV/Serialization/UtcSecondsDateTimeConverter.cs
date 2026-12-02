@@ -10,7 +10,7 @@ namespace WCV.Serialization;
 
 public class UtcSecondsDateTimeConverter : JsonConverter<DateTimeOffset>
 {
-    private const string Format = "yyyy-MM-dd'T'HH:mm:ss'Z'";
+    public const string Format = "yyyy-MM-dd'T'HH:mm:ss'Z'";
 
     public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
         => DateTimeOffset.Parse(reader.GetString()!, CultureInfo.InvariantCulture,
