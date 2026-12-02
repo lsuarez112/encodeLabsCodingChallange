@@ -1,2 +1,42 @@
 @WCV_HostAddress = http://localhost:5064
+@Credentials = {{WCV_HostAddress}}/api/credentials
 
+### Listado (UC02) → 200; [] si no hay credenciales (estado vacío)
+GET {{Credentials}}
+Accept: application/json
+
+### Alta válida (UC01) → 201 con la VC firmada
+POST {{Credentials}}
+Content-Type: application/json
+
+{
+  "nombre": "Juan",
+  "apellido": "Pérez",
+  "dni": "30123456",
+  "categoria": "adulto",
+  "foto": "https://cdn.futbol.com.ar/socios/juan.jpg"
+}
+
+### Mismo DNI → 409 (ejecutar después del alta válida)
+POST {{Credentials}}
+Content-Type: application/json
+
+{
+  "nombre": "Otra",
+  "apellido": "Persona",
+  "dni": "30123456",
+  "categoria": "juvenil",
+  "foto": "https://cdn.futbol.com.ar/socios/otra.jpg"
+}
+
+### Datos inválidos → 400 con un error por campo
+POST {{Credentials}}
+Content-Type: application/json
+
+{
+  "nombre": "Ana 😀",
+  "apellido": "",
+  "dni": "30.123.456",
+  "categoria": "veterano",
+  "foto": "ftp://cdn.futbol.com.ar/x.jpg"
+}
